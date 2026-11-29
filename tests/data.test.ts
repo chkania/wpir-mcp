@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { FACTS } from '../src/data/index.js';
 import { defineFacts, STATUS, TOPICS } from '../src/facts.js';
+import { KFW_358_359_SEITE } from '../src/data/sources.js';
+
+/** The ten F2.11 facts: four annuity bands and one endfälliges Darlehen per Darlehensart (358 and 359). */
+const konditionen = () => FACTS.filter((f) => f.id.includes('-konditionen-'));
 
 describe('Wissensbasis: Qualität der Daten', () => {
   it('Fakt-IDs sind eindeutig', () => {
@@ -90,7 +94,7 @@ describe('Wissensbasis: Qualität der Daten', () => {
     expect(texts.map(([k]) => k)).toEqual(['prices.bioSteps']);
   });
 
-  it('F2.9 kfw358-359-laufzeit: refs leer, validFrom 2026-09-24, Status bestätigt, Prüfdatum 2026-11-23, summary mit den Regelwerten', () => {
+  it('F2.9 kfw358-359-laufzeit: refs leer, validFrom 2026-09-24, Status bestätigt, Prüfdatum 2026-11-29, summary mit den Regelwerten', () => {
     const f = FACTS.find((x) => x.id === 'kfw358-359-laufzeit')!;
     expect(f.topic).toBe('kredit-kfw-358-359');
     expect(f.title).toBe('KfW 358/359: Laufzeit, tilgungsfreie Anlaufjahre und Zinsbindung');
@@ -98,15 +102,118 @@ describe('Wissensbasis: Qualität der Daten', () => {
     expect(f.validFrom).toBe('2026-09-24');
     expect(f.validUntil).toBeUndefined();
     expect(f.status).toBe('bestaetigt');
-    expect(f.checkedAt).toBe('2026-11-23');
+    expect(f.checkedAt).toBe('2026-11-29');
     for (const part of ['4 Jahre', '35 Jahre', 'ersten 10 Jahre']) expect(f.summary, part).toContain(part);
     for (const field of ['financing.kfwTermYears', 'financing.kfwGraceYears', 'financing.kfwFixYears']) expect(f.summary, field).toContain(field);
   });
 
-  it('F2.9 kfw358-359-laufzeit: Quelle ist das Merkblatt 358/359 mit demselben Label und URL, gelesen am 2026-11-23', () => {
+  it('F2.9 kfw358-359-laufzeit: zwei Quellen, Merkblatt (gelesen 2026-11-23) und Produktseite (gelesen 2026-11-29)', () => {
     const f = FACTS.find((x) => x.id === 'kfw358-359-laufzeit')!;
-    expect(f.sources).toHaveLength(1);
+    expect(f.sources).toHaveLength(2);
     expect(f.sources[0]).toEqual({ label: 'KfW-Merkblatt 358/359 (Stand 09/2026)', url: 'https://www.kfw.de/PDF/Download-Center/F%C3%B6rderprogramme-(Inlandsf%C3%B6rderung)/PDF-Dokumente/6000005135_M_358_359.pdf', retrievedAt: '2026-11-23' });
+    expect(f.sources[1]).toEqual(FACTS.find((x) => x.id === 'kfw358-359-zinssaetze')!.sources[0]);
+    expect(f.sources[1].retrievedAt).toBe('2026-11-29');
+  });
+
+  it('F2.5 kfw358-359-zinssaetze ist bestätigt, nicht mehr Sekundärquelle, mit Prüfdatum 2026-11-29 und der KfW-Produktseite als einziger Quelle', () => {
+    const f = FACTS.find((x) => x.id === 'kfw358-359-zinssaetze')!;
+    expect(f.status).toBe('bestaetigt');
+    expect(f.checkedAt).toBe('2026-11-29');
+    expect(f.sources.map((s) => s.url)).toEqual([f.sources[0].url]);
+    expect(f.sources[0].label).toBe('KfW 358/359 Produktseite (Konditionentabellen 358 und 359)');
+  });
+
+  it('F2.11 zehn Konditionen-Fakten je Darlehensart: vier Annuitätenbänder und ein endfälliges Darlehen mit den erwarteten IDs', () => {
+    const ids = konditionen().map((f) => f.id).sort();
+    const expected = ['358', '359'].flatMap((nr) => [`kfw${nr}-konditionen-4-5-jahre`, `kfw${nr}-konditionen-6-10-jahre`, `kfw${nr}-konditionen-11-25-jahre`, `kfw${nr}-konditionen-26-35-jahre`, `kfw${nr}-konditionen-endfaellig`]);
+    expect(ids).toEqual(expected.sort());
+    expect(FACTS.filter((f) => f.topic === 'kredit-kfw-358-359')).toHaveLength(14);
+  });
+
+  it('F2.11 die zehn Fakten: refs leer, kein validFrom/validUntil, Status bestätigt, Prüfdatum 2026-11-29, genau eine Quelle mit Produktseiten-URL und Lesedatum 2026-11-29', () => {
+    for (const f of konditionen()) {
+      expect(f.refs, f.id).toEqual({});
+      expect(f.validFrom, f.id).toBeUndefined();
+      expect(f.validUntil, f.id).toBeUndefined();
+      expect(f.status, f.id).toBe('bestaetigt');
+      expect(f.checkedAt, f.id).toBe('2026-11-29');
+      expect(f.sources, f.id).toEqual([KFW_358_359_SEITE]);
+    }
+  });
+
+  it('F2.11 die zehn Fakten: Titel nach Muster, Annuitätsfakten nennen Annuitätendarlehen, endfällige das endfällige Darlehen', () => {
+    for (const f of konditionen()) {
+      const nr = f.id.slice(3, 6);
+      if (f.id.endsWith('-endfaellig')) {
+        expect(f.title, f.id).toBe(`KfW ${nr}: Konditionen endfälliges Darlehen`);
+        expect(f.summary, f.id).toContain('endfällig');
+        expect(f.summary, f.id).not.toContain('Annuitätendarlehen');
+      } else {
+        expect(f.title, f.id).toMatch(new RegExp(`^KfW ${nr}: Konditionen Annuitätendarlehen \\d+ bis \\d+ Jahre$`));
+        expect(f.summary, f.id).toContain('Annuitätendarlehen');
+        expect(f.summary, f.id).not.toContain('endfällig');
+      }
+    }
+    expect(FACTS.find((f) => f.id === 'kfw358-konditionen-11-25-jahre')!.title).toBe('KfW 358: Konditionen Annuitätendarlehen 11 bis 25 Jahre');
+    expect(FACTS.find((f) => f.id === 'kfw358-konditionen-endfaellig')!.title).toBe('KfW 358: Konditionen endfälliges Darlehen');
+  });
+
+  it('F2.11 die Zusammenfassungen bestehen aus genau einem Satz, nennen Zinsbindung, Sollzins und effektiven Jahreszins und keinen Feldpfad', () => {
+    for (const f of konditionen()) {
+      expect(f.summary.match(/\.(?=\s|$)/g), f.id).toHaveLength(1);
+      expect(f.summary, f.id).toContain('Zinsbindung');
+      expect(f.summary, f.id).toContain('Sollzins');
+      expect(f.summary, f.id).toContain('effektiver Jahreszins');
+      expect(f.summary, f.id).not.toContain('financing.');
+      expect(f.summary, f.id).not.toContain('funding.');
+    }
+  });
+
+  it('F2.11 Werte der Zusammenfassungen entsprechen der KfW-Produktseite: der ganze Satz je Fakt mit Laufzeit, Zinsbindung, Tilgungsfreijahren, Sollzins und effektivem Jahreszins', () => {
+    const expected: Record<string, string> = {
+      'kfw358-konditionen-4-5-jahre': 'Kredit 358, Annuitätendarlehen mit 4 bis 5 Jahren Laufzeit, Zinsbindung 5 Jahre und tilgungsfreier Anlaufzeit von 1 Jahr: Sollzins 0,01 % pro Jahr, effektiver Jahreszins 0,01 %.',
+      'kfw358-konditionen-6-10-jahre': 'Kredit 358, Annuitätendarlehen mit 6 bis 10 Jahren Laufzeit, Zinsbindung 10 Jahre und tilgungsfreier Anlaufzeit von 1 bis 2 Jahren: Sollzins 1,48 % pro Jahr, effektiver Jahreszins 1,49 %.',
+      'kfw358-konditionen-11-25-jahre': 'Kredit 358, Annuitätendarlehen mit 11 bis 25 Jahren Laufzeit, Zinsbindung 10 Jahre und tilgungsfreier Anlaufzeit von 1 bis 3 Jahren: Sollzins 2,53 % pro Jahr, effektiver Jahreszins 2,56 %.',
+      'kfw358-konditionen-26-35-jahre': 'Kredit 358, Annuitätendarlehen mit 26 bis 35 Jahren Laufzeit, Zinsbindung 10 Jahre und tilgungsfreier Anlaufzeit von 1 bis 5 Jahren: Sollzins 2,68 % pro Jahr, effektiver Jahreszins 2,71 %.',
+      'kfw358-konditionen-endfaellig': 'Kredit 358, endfälliges Darlehen mit Laufzeit und Zinsbindung von 4 bis 10 Jahren: Sollzins 2,77 % pro Jahr, effektiver Jahreszins 2,81 %.',
+      'kfw359-konditionen-4-5-jahre': 'Kredit 359, Annuitätendarlehen mit 4 bis 5 Jahren Laufzeit, Zinsbindung 5 Jahre und tilgungsfreier Anlaufzeit von 1 Jahr: Sollzins 4,40 % pro Jahr, effektiver Jahreszins 4,49 %.',
+      'kfw359-konditionen-6-10-jahre': 'Kredit 359, Annuitätendarlehen mit 6 bis 10 Jahren Laufzeit, Zinsbindung 10 Jahre und tilgungsfreier Anlaufzeit von 1 bis 2 Jahren: Sollzins 4,53 % pro Jahr, effektiver Jahreszins 4,63 %.',
+      'kfw359-konditionen-11-25-jahre': 'Kredit 359, Annuitätendarlehen mit 11 bis 25 Jahren Laufzeit, Zinsbindung 10 Jahre und tilgungsfreier Anlaufzeit von 1 bis 3 Jahren: Sollzins 4,62 % pro Jahr, effektiver Jahreszins 4,72 %.',
+      'kfw359-konditionen-26-35-jahre': 'Kredit 359, Annuitätendarlehen mit 26 bis 35 Jahren Laufzeit, Zinsbindung 10 Jahre und tilgungsfreier Anlaufzeit von 1 bis 5 Jahren: Sollzins 4,63 % pro Jahr, effektiver Jahreszins 4,73 %.',
+      'kfw359-konditionen-endfaellig': 'Kredit 359, endfälliges Darlehen mit Laufzeit und Zinsbindung von 4 bis 10 Jahren: Sollzins 4,64 % pro Jahr, effektiver Jahreszins 4,74 %.',
+    };
+    expect(Object.keys(expected).sort()).toEqual(konditionen().map((f) => f.id).sort());
+    for (const f of konditionen()) expect(f.summary, f.id).toBe(expected[f.id]);
+  });
+
+  it('F2.11 die Notiz beginnt mit dem Stichtag-Hinweis; bei 358 steht die Einkommensgrenze 90.000 € und die erste Zinsbindungsfrist, bei 359 nicht', () => {
+    for (const f of konditionen()) {
+      expect(f.note, f.id).toMatch(/^Die Seite nennt keinen Stichtag; der Zinssatz wird laut Seite bei der Zusage festgelegt und gilt für die Zinsbindungsfrist\./);
+      if (f.id.startsWith('kfw358-')) {
+        expect(f.note, f.id).toContain('90.000 €');
+        expect(f.note, f.id).toContain('ersten Zinsbindungsfrist');
+      } else {
+        expect(f.note, f.id).not.toContain('90.000');
+      }
+    }
+  });
+
+  it('F2.11 Band 11 bis 25 Jahre hat die Sollzinsen der Referenzwerte in kfw358-359-zinssaetze', () => {
+    const zins = FACTS.find((f) => f.id === 'kfw358-359-zinssaetze')!;
+    expect(zins.refs).toEqual({ 'financing.kfwRate358': 0.0253, 'financing.kfwRate359': 0.0462 });
+    expect(zins.summary).toContain('11 bis 25 Jahre');
+    expect(zins.summary).not.toContain('20 Jahren');
+    expect(zins.note).toContain('kfw358-konditionen-');
+    expect(zins.note).toContain('kfw359-konditionen-');
+    expect(FACTS.find((f) => f.id === 'kfw358-konditionen-11-25-jahre')!.summary).toContain('Sollzins 2,53 %');
+    expect(FACTS.find((f) => f.id === 'kfw359-konditionen-11-25-jahre')!.summary).toContain('Sollzins 4,62 %');
+  });
+
+  it('F2.11 die Zinssatz-Fakten bleiben bestätigt mit Quelle genau der Produktseite', () => {
+    const zins = FACTS.find((f) => f.id === 'kfw358-359-zinssaetze')!;
+    expect(zins.status).toBe('bestaetigt');
+    expect(zins.checkedAt).toBe('2026-11-29');
+    expect(zins.sources).toEqual([KFW_358_359_SEITE]);
   });
 
   it('F2.10 kfw458-bewilligungszeitraum: refs nur funding.approvalMonths = 36, kein validFrom, Status bestätigt, Prüfdatum 2026-11-23', () => {

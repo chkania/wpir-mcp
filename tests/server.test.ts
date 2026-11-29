@@ -126,4 +126,51 @@ describe('MCP-Server (Werkzeuge)', () => {
     expect((await call(24)).status).toBe('abweichend');
     expect((await call('2029-12')).status).toBe('abweichend');
   });
+
+  it('F2.11 get_facts topic kredit-kfw-358-359 liefert 14 Fakten, list_topics zählt 14', async () => {
+    const client = await connect();
+    const facts = json(await client.callTool({ name: 'get_facts', arguments: { topic: 'kredit-kfw-358-359' } }));
+    expect(facts).toHaveLength(14);
+    const topics = json(await client.callTool({ name: 'list_topics', arguments: {} }));
+    expect(topics.find((t: { topic: string }) => t.topic === 'kredit-kfw-358-359')).toMatchObject({ count: 14, oldestCheck: '2026-11-18' });
+  });
+
+  it('F2.11 get_facts id kfw358-konditionen-11-25-jahre liefert genau diesen Fakt mit Werten und Quelle', async () => {
+    const client = await connect();
+    const facts = json(await client.callTool({ name: 'get_facts', arguments: { id: 'kfw358-konditionen-11-25-jahre' } }));
+    expect(facts.map((f: { id: string }) => f.id)).toEqual(['kfw358-konditionen-11-25-jahre']);
+    expect(facts[0]).toMatchObject({ refs: {}, status: 'bestaetigt', checkedAt: '2026-11-29' });
+    expect(facts[0].summary).toContain('2,53 %');
+    expect(facts[0].summary).toContain('2,56 %');
+    expect(facts[0].sources).toEqual([expect.objectContaining({ retrievedAt: '2026-11-29' })]);
+  });
+
+  it('F2.11 get_facts query endfällig und Annuitätendarlehen liefern die erwarteten Konditionen-Fakten', async () => {
+    const client = await connect();
+    const endfaellig = json(await client.callTool({ name: 'get_facts', arguments: { query: 'endfällig' } }));
+    expect(endfaellig.map((f: { id: string }) => f.id).sort()).toEqual(['kfw358-konditionen-endfaellig', 'kfw359-konditionen-endfaellig']);
+    const annuity = json(await client.callTool({ name: 'get_facts', arguments: { query: 'Annuitätendarlehen' } }));
+    expect(annuity).toHaveLength(8);
+    expect(annuity.every((f: { id: string }) => f.id.includes('-konditionen-') && !f.id.endsWith('endfaellig'))).toBe(true);
+  });
+
+  it('F2.11 list_sources: Produktseite mit Lesedatum 2026-11-29 und 12 Fakten, Merkblatt 358/359 weiter mit 2026-11-23', async () => {
+    const client = await connect();
+    const sources = json(await client.callTool({ name: 'list_sources', arguments: {} }));
+    const seite = sources.find((s: { url: string }) => s.url.includes('Erg%C3%A4nzungskredit-Wohngeb%C3%A4ude'));
+    expect(seite).toMatchObject({ retrievedAt: '2026-11-29' });
+    expect(seite.factIds).toHaveLength(12);
+    expect(seite.factIds).toContain('kfw358-359-laufzeit');
+    const merkblatt = sources.find((s: { label: string }) => s.label === 'KfW-Merkblatt 358/359 (Stand 09/2026)');
+    expect(merkblatt.retrievedAt).toBe('2026-11-23');
+  });
+
+  it('F2.11 check_value financing.kfwRate358 mit 0.0253 gleich, mit 0.022 abweichend; keine neuen Schlüssel (list_keys 44)', async () => {
+    const client = await connect();
+    const call = async (value: number) => json(await client.callTool({ name: 'check_value', arguments: { key: 'financing.kfwRate358', value } }));
+    expect(await call(0.0253)).toMatchObject({ status: 'gleich', reference: 0.0253 });
+    expect(await call(0.022)).toMatchObject({ status: 'abweichend', reference: 0.0253 });
+    const keys = json(await client.callTool({ name: 'list_keys', arguments: {} }));
+    expect(keys).toHaveLength(44);
+  });
 });

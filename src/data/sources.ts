@@ -43,9 +43,9 @@ export const KFW_458_MERKBLATT_2026_11_23: Source = { ...KFW_458_MERKBLATT, retr
 export const KFW_358_359_MERKBLATT_2026_11_23: Source = { ...KFW_358_359_MERKBLATT, retrievedAt: READ_2026_11_23 };
 
 export const KFW_358_359_SEITE: Source = {
-  label: 'KfW 358/359 Produktseite (Zinsen dort nicht verfügbar)',
+  label: 'KfW 358/359 Produktseite (Konditionentabellen 358 und 359)',
   url: 'https://www.kfw.de/inlandsfoerderung/Privatpersonen/Bestehende-Immobilie/F%C3%B6rderprodukte/Einzelma%C3%9Fnahmen-Erg%C3%A4nzungskredit-Wohngeb%C3%A4ude-(358-359)/',
-  retrievedAt: READ,
+  retrievedAt: '2026-11-29',
 };
 
 export const ESTG_35C: Source = {
