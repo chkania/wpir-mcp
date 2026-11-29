@@ -52,8 +52,8 @@ IDs: P1 (neu, neue Kategorie „Pflege“), Unterpunkte P1.1–P1.11. Datei `doc
 - Probelauf mit `funding.grundRate` im Arbeitsverzeichnis vorübergehend auf 0.25 (Fakt `kfw458-grundfoerderung`, Quelle nennt 30 %): Die Zeile zeigt Bestandswert 0.25, Quellwert 0.3 und `abweichend`. Mit dem echten Bestand 0.3 zeigt sie `gleich`. Danach wird die Änderung zurückgesetzt.
 - Probelauf mit `summary` von `kfw458-grundfoerderung` vorübergehend auf „Grundförderung von 25 % der förderfähigen Kosten …“: Die Zeile `summary` zeigt `Formulierung geändert` mit altem Wortlaut (Bestand) und neuem Wortlaut (nach Quelle, „30 %“). Mit dem echten Bestand zeigt sie `unverändert`.
 - Probelauf mit derselben `summary`, nur umformuliert und ohne inhaltliche Änderung (z. B. „Die Grundförderung beträgt 30 % der förderfähigen Kosten; maßgeblich ist der Antragsmonat.“): Die Zeile zeigt `unverändert`.
-- Der Preisfakt `eeg-teileinspeisung-bis-10-kwp` (`heatPump.feedInCt` = 7.7) und der Marktfakt `kfw358-359-zinssaetze` (`financing.kfwRate358` = 0.022, `financing.kfwRate359` = 0.046) stehen in derselben Tabelle wie die übrigen Fakten. Jede Zeile hat Quelle, Lesedatum, Prüfdatum und Status.
-- `kfw358-359-zinssaetze` ist in der Spalte Status als „Sekundärquelle“ gekennzeichnet und trägt die https-URL.
+- Der Preisfakt `eeg-teileinspeisung-bis-10-kwp` (`heatPump.feedInCt` = 7.7) und der Marktfakt `kfw358-359-zinssaetze` (`financing.kfwRate358` = 0.0253, `financing.kfwRate359` = 0.0462) stehen in derselben Tabelle wie die übrigen Fakten. Jede Zeile hat Quelle, Lesedatum, Prüfdatum und Status.
+- `gmodg-bio-treppe` ist in der Spalte Status als „Sekundärquelle“ gekennzeichnet und trägt die https-URL.
 - Die Fakten ohne Referenzwert `behg-co2-preiskorridor-2026` und `para14a-modul-1-regel` erscheinen mit mindestens der Zeile `summary`.
 - Eine nicht abrufbare Quelle (HTTP-Fehler) oder ein PDF ohne lesbaren Text führt zu `nicht prüfbar` mit Grund, nie zu `gleich` oder `unverändert`.
 - Jede Tabellenzeile hat eine https-URL und ein Lesedatum im Format JJJJ-MM-TT, das dem Tag des Laufs entspricht.
@@ -96,7 +96,7 @@ IDs: P1 (neu, neue Kategorie „Pflege“), Unterpunkte P1.1–P1.11. Datei `doc
 - Den Status gibt es am Fakt (`src/facts.ts`), nicht an der einzelnen Quelle. „Sekundärquelle“ wird deshalb am Fakt bzw. Vorschlag gekennzeichnet.
 - Die Ergebnisbegriffe für Werte folgen `check_value` (`gleich`, `abweichend`) und werden um `nicht prüfbar` ergänzt.
 - Sprache: Ausgaben und Anforderungstexte deutsch, Dateinamen, Frontmatter-Namen und Code englisch.
-- Der Bestand enthält schon Preisbezüge: `heatPump.feedInCt` = 7.7, `heatPump.smartMeterFee` = 100, die KfW-Zinssätze als Sekundärquelle (F2.5, F2.6). P1.11 gleicht die Regel an den Bestand an.
+- Der Bestand enthält schon Preisbezüge: `heatPump.feedInCt` = 7.7, `heatPump.smartMeterFee` = 100, die KfW-Zinssätze (seit 2026-11-29 bestätigt, KfW-Produktseite) (F2.5, F2.6). P1.11 gleicht die Regel an den Bestand an.
 - Die Verhaltensanforderungen des Agenten (P1.1–P1.8, P1.10) lassen sich nicht automatisch testen. Sie werden in einem manuellen Probelauf vor dem PR geprüft; die Stichprobe gegen die Originale macht der Projektinhaber.
 
 ## Abgrenzung

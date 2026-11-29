@@ -190,4 +190,40 @@ describe('Abfragen', () => {
     expect(sources.filter((s) => s.url === m458.url)).toHaveLength(1);
     expect(sources.filter((s) => s.url === m358.url)).toHaveLength(1);
   });
+
+  it('F2.11 query endfällig liefert genau die beiden endfälligen Konditionen-Fakten', () => {
+    expect(findFacts(FACTS, { query: 'endfällig' }).map((f) => f.id).sort()).toEqual(['kfw358-konditionen-endfaellig', 'kfw359-konditionen-endfaellig']);
+  });
+
+  it('F2.11 query Annuitätendarlehen liefert genau die acht Annuitätsfakten', () => {
+    const ids = findFacts(FACTS, { query: 'Annuitätendarlehen' }).map((f) => f.id).sort();
+    expect(ids).toEqual(
+      ['358', '359'].flatMap((nr) => ['4-5-jahre', '6-10-jahre', '11-25-jahre', '26-35-jahre'].map((b) => `kfw${nr}-konditionen-${b}`)).sort(),
+    );
+  });
+
+  it('F2.11 query kfw358-konditionen-11-25-jahre per ID liefert genau diesen Fakt', () => {
+    expect(findFacts(FACTS, { id: 'kfw358-konditionen-11-25-jahre' }).map((f) => f.id)).toEqual(['kfw358-konditionen-11-25-jahre']);
+  });
+
+  it('F2.11 Themen: kredit-kfw-358-359 zählt 14 Fakten, das älteste Prüfdatum bleibt 2026-11-18', () => {
+    const topic = listTopics(FACTS).find((t) => t.topic === 'kredit-kfw-358-359')!;
+    expect(topic.count).toBe(14);
+    expect(topic.oldestCheck).toBe('2026-11-18');
+  });
+
+  it('F2.11 list_sources: die Produktseite hat Lesedatum 2026-11-29 und 12 Fakten, darunter kfw358-359-laufzeit', () => {
+    const seite = listSources(FACTS).find((s) => s.url.includes('Erg%C3%A4nzungskredit-Wohngeb%C3%A4ude'))!;
+    expect(seite.retrievedAt).toBe('2026-11-29');
+    expect(seite.factIds).toHaveLength(12);
+    expect(seite.factIds).toContain('kfw358-359-laufzeit');
+    expect(seite.factIds).toContain('kfw358-konditionen-11-25-jahre');
+  });
+
+  it('F2.11 keine neuen Feldpfade: knownKeys bleibt bei 44 und check_value für 0.0253 und 0.022 ist gleich bzw. abweichend', () => {
+    expect(knownKeys(FACTS)).toHaveLength(44);
+    expect(checkValue(FACTS, 'financing.kfwRate358', 0.0253)).toMatchObject({ status: 'gleich', reference: 0.0253, fact: { id: 'kfw358-359-zinssaetze' } });
+    expect(checkValue(FACTS, 'financing.kfwRate358', 0.022)).toMatchObject({ status: 'abweichend', reference: 0.0253 });
+    expect(findFacts(FACTS, { key: 'financing.kfwRate358' }).map((f) => f.id)).toEqual(['kfw358-359-zinssaetze']);
+  });
 });
